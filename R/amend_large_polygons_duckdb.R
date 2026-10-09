@@ -37,7 +37,7 @@
 #'         minus all overlays) receive no override.
 #'   \item All XL pieces (overlay + residual) are spatially re-joined with
 #'         \code{bem_tbl}: one row is created per XL-piece × BEM intersection,
-#'         mirroring the VRI × BEM join performed by [vribem_view()].
+#'         mirroring the VRI × BEM join performed by [merge_vri_bem_duckdb()].
 #'   \item Overlay pieces receive the appropriate \code{BEUMC_S1} code,
 #'         \code{SDEC_1 = 10}, \code{SDEC_2 = SDEC_3 = 0}, and
 #'         \code{POLY_COMM = "XL edit"}.

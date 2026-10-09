@@ -163,10 +163,11 @@ create_RRM_ecosystem_bear_duckdb <- function(conn, vri_bem_tbl) {
 #' Replicates \code{create_RRM_ecosystem_huckleberry()} entirely inside DuckDB.
 #' Only actual (non-projected) ecosystems are included, and the group-by keys
 #' differ from the moose/bear variants.
+#' 
+#' The table must additionally contain \code{HUCK_ASP} and
+#'   \code{HUCK_ELEV_Thold} columns.
 #'
 #' @inheritParams create_RRM_ecosystem_duckdb
-#'   The table must additionally contain \code{HUCK_ASP} and
-#'   \code{HUCK_ELEV_Thold} columns.
 #' @return A \code{data.frame} with columns \code{ECO_SEC}, \code{BGC_ZONE},
 #'   \code{BGC_SUBZON}, \code{BGC_VRT}, \code{BGC_PHASE}, \code{HUCK_ASP},
 #'   \code{HUCK_ELEV_Thold}, \code{CROWN_ALL}, \code{STRCT}, \code{STAND},

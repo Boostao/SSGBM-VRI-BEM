@@ -6,7 +6,7 @@
 #' It will contain all VRI and BEM fields.
 #' BGC fields from VRI will have priority over matching BEM fields.
 #' @export
-vribem_view <- function(conn, validate_intersect = FALSE) {
+merge_vri_bem_duckdb <- function(conn, validate_intersect = FALSE) {
 
   # check if BEM contains duplicate TEIS_ID
   res <- DBI::dbGetQuery(conn, "
@@ -21,12 +21,12 @@ vribem_view <- function(conn, validate_intersect = FALSE) {
   if (res$NB > 0) {
     warning(
       sprintf(
-        "vribem_view: %d duplicate TEIS_ID(s) found in V_BEM — deduplicating in-place (keeping first occurrence). Consider reloading BEM with `init_bem()`.",
+        "merge_vri_bem_duckdb: %d duplicate TEIS_ID(s) found in V_BEM — deduplicating in-place (keeping first occurrence). Consider reloading BEM with `init_bem()`.",
         res$NB
       ),
       call. = FALSE
     )
-    # V_BEM is a persistent TABLE when filtered_views() ran with materialize=TRUE
+    # V_BEM is a persistent TABLE when filter_views_aoi() ran with materialize=TRUE
     # (the default).  For the materialize=FALSE view case we replace the view
     # with a one-time deduplicated TEMP TABLE so the join below is always clean.
     # Check views first: a TEMP VIEW shadows a base TABLE of the same name, so

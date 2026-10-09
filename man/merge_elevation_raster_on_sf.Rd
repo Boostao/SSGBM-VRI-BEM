@@ -2,7 +2,7 @@
 % Please edit documentation in R/merge_elevation_raster_on_sf.R
 \name{merge_elevation_raster_on_sf}
 \alias{merge_elevation_raster_on_sf}
-	itle{Compute slope, aspect, and terrain roughness from elevation by polygon}
+\title{Compute slope, aspect, and terrain roughness from elevation by polygon}
 \usage{
 merge_elevation_raster_on_sf(
   elev_raster,

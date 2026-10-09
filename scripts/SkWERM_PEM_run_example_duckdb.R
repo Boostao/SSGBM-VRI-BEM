@@ -6,16 +6,42 @@ devtools::load_all()
 # init_db(bem_dsn = "D:/Boostao/SSGBM-data/Skeena_BEM.gdb",
 #         pem_dsn = "D:/Boostao/SSGBM-data/PEM/PEM_Mar2026.gpkg")
 
-conn <- c(temp_dir = "./duckdb_tmp", 
+conn <- init_conn(temp_dir = "./duckdb_tmp", 
                   memory_limit = "14GB", threads = 1L)
 
-connections::connection_view(conn)
+if("connections" %in% rownames(installed.packages())){
+  connections::connection_view(conn)
+}
 
 #aoi_wkt <- get_aoi_wkt_from_tsa(conn, aoi_name = "Pacific")
-aoi_wkt <- "MULTIPOLYGON (((1065018 932215.1, 941827.7 932215.1, 941827.7 1016988, 1065018 1016988, 1065018 932215.1)))"
+#aoi_wkt <- "MULTIPOLYGON (((1065018 932215.1, 941827.7 932215.1, 941827.7 1016988, 1065018 1016988, 1065018 932215.1)))"
 #aoi_wkt <- sf::st_read("D:/Boostao/SSGBM-data/Skeena Region Boundary", layer = "Skeena_region")$geometry |> sf::st_transform(3005) |> sf::st_union() |> wk::as_wkt() |> paste0()
+pem_bbox <- DBI::dbGetQuery(conn, "
+  SELECT
+    ST_XMin(ext) AS xmin,
+    ST_XMax(ext) AS xmax,
+    ST_YMin(ext) AS ymin,
+    ST_YMax(ext) AS ymax
+  FROM (
+    SELECT ST_Envelope(ST_Union_Agg(ST_MakeValid(Shape))) AS ext
+    FROM PEM
+  ) bbox
+")
 
-filtered_views(conn, aoi_wkt, build_spatial_index = FALSE)
+aoi_wkt <- with(
+  pem_bbox,
+  sprintf(
+    "POLYGON ((%.1f %.1f, %.1f %.1f, %.1f %.1f, %.1f %.1f, %.1f %.1f))",
+    xmin - 0.10 * (xmax - xmin), ymin + 0.20 * (ymax - ymin),
+    xmin + 0.35 * (xmax - xmin), ymin + 0.20 * (ymax - ymin),
+    xmin + 0.35 * (xmax - xmin), ymin + 0.55 * (ymax - ymin),
+    xmin - 0.10 * (xmax - xmin), ymin + 0.55 * (ymax - ymin),
+    xmin - 0.10 * (xmax - xmin), ymin + 0.20 * (ymax - ymin)
+  )
+)
+
+# Create views for the AOI only
+filter_views_aoi(conn, aoi_wkt, build_spatial_index = FALSE)
 
 
 # Merge VRI and PEM
@@ -23,8 +49,8 @@ merge_vri_pem_duckdb(conn)
 
 
 # 1a ----
-#Merge VRI and BEM, but only for non-forested polygons.
-vribem_view(conn, validate_intersect = FALSE)
+#Merge VRI and BEM.
+merge_vri_bem_duckdb(conn, validate_intersect = FALSE)
 
 # Amend large polygons (>3500 ha): dissolve, split by glaciers/lakes/wetlands, re-join BEM
 amend_large_polygons_duckdb(conn,
@@ -119,7 +145,7 @@ merge_unique_ecosystem_fields_duckdb(conn,
                                      vri_bem_tbl = "VRIBEM_FDL",
                                      unique_ecosystem_dt = unique_eco_example)
 
-find_crown_area_dominant_values_duckdb(conn, vri_bem_tbl = "VRIBEM_FDL")
+#find_crown_area_dominant_values_duckdb(conn, vri_bem_tbl = "VRIBEM_FDL")
 
 #5 ----
 #######################

@@ -1,3 +1,15 @@
+#' Merge VRI and PEM data in DuckDB
+#' 
+#' This function merges VRI and PEM data in DuckDB, creating a new table called `VRI_AND_PEM`. 
+#' It performs spatial operations to intersect VRI and PEM geometries, sanitize the resulting geometries, 
+#' and handle any remainder polygons that are not covered by PEM. 
+#' 
+#' The function also checks for any null values in the `PEM_PRED_CLASS` column and logs warnings if necessary.
+#' 
+#' @inheritParams init_conn
+#' @return None. The function creates a new table `VRI_AND_PEM`
+#' @export
+#' 
 
 merge_vri_pem_duckdb <- function(conn) {
   logger::log_info("Merging VRI and PEM data...")

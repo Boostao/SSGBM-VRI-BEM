@@ -12,8 +12,8 @@
 #' @param threads Optional integer number of threads for DuckDB to use.
 #'   Defaults to `parallel::detectCores()` when `NULL`.
 #' @param memory_limit Optional DuckDB memory limit string, e.g. `"8GB"`.
-#'   When `NULL` (default) the DuckDB default (~80\% of RAM) applies.  Set to
-#'   ~70\% of available RAM for large AOIs to leave headroom for R and terra.
+#'   When `NULL` (default) the DuckDB default (~80% of RAM) applies.  Set to
+#'   ~70% of available RAM for large AOIs to leave headroom for R and terra.
 #' @param force_unlock Logical. When `TRUE`, and DuckDB reports that the
 #'   database file is locked by another process with a specific PID, terminate
 #'   that process and retry opening the database once. This is intentionally
