@@ -2,9 +2,9 @@
 #'
 #' Generates a data of unique BGC label and habitat combinations for the Look up Table starting point
 #'
-#' @param vri_bem sf object that represent BEM (broad ecosystem mapping) features
+#' @param vri_bem_tbl duckdb tbl that represent BEM (broad ecosystem mapping) features
 #' @param current_unique_ecosystem_csv string, file path of current unique ecosystem csv. Defaults to NULL
-#' @return data.table that contains the frequency of each unique ecosystem and generates the following empty column to be feed later on:
+#' @return tbl that contains the frequency of each unique ecosystem and generates the following empty column to be feed later on:
 #'
 #'   * Forested (Y/N),
 #'   * Strict_Climax,
@@ -14,17 +14,13 @@
 #'   * Snow_code
 #'
 #'
+#' @import dplyr
 #' @import data.table
 #' @export
-create_unique_ecosystem_dt <- function(vri_bem, current_unique_ecosystem_csv = NULL) {
+create_unique_ecosystem_dt <- function(vri_bem_tbl, current_unique_ecosystem_csv = NULL) {
 
-  if (FALSE) {
-    FREQ<-merge_ind<-merge_ind.x<-merge_ind.y<-NULL
-  }
-
-  vri_bem <- as.data.table(vri_bem)
-
-  unique_ecosystem_dt <- summarize_unique_ecosystem(vri_bem)
+  unique_ecosystem_dt <- summarize_unique_ecosystem(vri_bem_tbl) |> collect()
+  setDT(unique_ecosystem_dt)
 
   if (!is.null(current_unique_ecosystem_csv)) {
     current_unique_ecosysteme_dt <- fread(current_unique_ecosystem_csv)

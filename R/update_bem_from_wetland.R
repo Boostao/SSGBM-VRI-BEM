@@ -2,9 +2,8 @@
 #'
 #' Updates BEM (broad ecosystem mapping) attributes based on intersections with wetland polygons
 #'
-#' @param vri_bem sf object that represents the VRI-BEM feature class
-#' @param wetlands sf object that represents Wetlands polygon feature class
-#' @param buc data.table object that represents BEU wetland update table
+#' @param vri_bem_tbl duckdb tbl that represents the VRI-BEM
+#' @param buc_dt data.table object that represents BEU wetland update table
 #' @details
 #' This function intersects the VBRI-BEM and the wetlands, compute the percentage of wetland area for each BEM and then performs the corrections below.
 #'
@@ -20,12 +19,14 @@
 #'     - BEUMC_S1 is vegetated,  and
 #'     - BGC_ZONE is one of the following : "CDF", "BWBS", "SWB", "ESSF", "ICH", "CWH", "SBPS", "SBS"
 #'
-#' @return sf object with corrections from wetlands
+#' @return duckdb tbl with corrections from wetlands
 #' @import sf
 #' @import data.table
 #' @importFrom dplyr case_when mutate
 #' @export
-update_bem_from_wetlands <- function(vri_bem, wetlands, buc) {
+update_bem_from_wetlands <- function(vri_bem_tbl, buc_dt) {
+
+  conn <- vri_bem_tbl$con
 
   if (FALSE) {
     .<-area<-BCLCS_LV_4<-BEUMC_S1<-BEUMC_S2<-BEUMC_S3<-BGC_ZONE<-Code_Orig<-Code_WL1<-Code_WL10<-
@@ -34,6 +35,12 @@ update_bem_from_wetlands <- function(vri_bem, wetlands, buc) {
       i.Code_WL5<-i.Code_WL6<-i.Code_WL7<-i.Code_WL8<-Lbl_edit_wl<-new_beu_code<-SDEC_1<-SDEC_2<-
       SDEC_3<-SITE_M3A<-vri_area<-wetland_area<-wl_pct<-NULL
   }
+
+  # Collect vri_bem as sf
+  vri_bem <- sf::st_as_sf(collect(vri_bem_tbl), wkt = "Shape", crs = 3005)
+
+  # Collect wetlands as sf
+  wetlands <- sf::st_as_sf(duckdb::dbGetQuery(conn, "SELECT * FROM WETLANDS"), wkt = "Shape", crs = 3005)
 
   # Ensure vri_area is up-to-date
   vri_bem <- dplyr::mutate(vri_bem,vri_area = as.numeric(sf::st_area(vri_bem)))
@@ -377,6 +384,7 @@ update_bem_from_wetlands <- function(vri_bem, wetlands, buc) {
                      "Code_WL4", "Code_WL5", "Code_WL6", "Code_WL7", "Code_WL8", "Code_WL10",
                      "new_beu_code", "new_wl_zone"), value = NULL)
 
-  return(st_as_sf(vri_bem))
+  duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem, overwrite = TRUE)
+  return(tbl(conn, "V_VRIBEM"))
 }
 

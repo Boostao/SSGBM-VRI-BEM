@@ -2,9 +2,8 @@
 #'
 #'This function updates BEM (broad ecosystem mapping) attributes based on VRI (vegetation resource inventory) attributes, according to the document "Corrections to the BEM map codes".
 #'
-#' @param vri_bem sf object that represent the combined vri & bem polygon feature class
-#' @param rivers sf object that represent Rivers polygon feature class (FWA_Rivers)
-#' @param beu_bec data.table object of allowed BEC and BEM Code Combos
+#' @param vri_bem_tbl duckdb tbl that represent the combined vri & bem
+#' @param beu_bec_dt data.table object of allowed BEC and BEM Code Combos
 #' @param clear_site_ma boolean, if TRUE variable SITE_M1A, SITE_M2A will be cleared
 #' @param use_ifelse boolean, if TRUE correction done after the combine_duplicated_BEUMC will only be applied on rows that were not affected by the correction of duplicated BEUMC
 #' @details
@@ -14,15 +13,18 @@
 #'   * Remove inadequate wetlands
 #'   * Update STAND_... based on species
 #'
-#' @return sf object which contains adjusted map codes
-#' @import sf
+#' @return duckdb tbl which contains adjusted map codes
+#' @import duckdb
+#' @import duckplyr
 #' @import data.table
 #' @export
 
-update_bem_from_vri <- function(conn, beu_bec, clear_site_ma = TRUE, use_ifelse = TRUE) {
+update_bem_from_vri <- function(vri_bem_tbl, beu_bec_dt, clear_site_ma = TRUE, use_ifelse = TRUE) {
 
-  vribem_columns <- duckdb::dbListFields(conn, "V_VRIBEM")
-  
+  conn <- vri_bem_tbl$con
+  vri_bem <- collect(vri_bem_tbl)
+  setDT(vri_bem)
+
   if (is.null(vri_bem[["vri_area"]])) {
     set(vri_bem, j = "vri_area", value = st_area(vri_bem$Shape))
   }
@@ -607,5 +609,6 @@ check_allowed_bec_beu <- function(vri_bem, beu_bec) {
 
   set(vri_bem, j = c("script_rule", "change_to_beu"), value = NULL)
 
-  return(vri_bem)
+  duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem, overwrite = TRUE)
+  return(tbl(conn, "V_VRIBEM"))
 }

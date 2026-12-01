@@ -4,13 +4,13 @@
 \alias{summarize_unique_ecosystem}
 \title{Create summary data of unique ecosystem}
 \usage{
-summarize_unique_ecosystem(vri_bem_dt)
+summarize_unique_ecosystem(vri_bem_tbl)
 }
 \arguments{
-\item{vri_bem_dt}{data.table object that represent the vri bem}
+\item{vri_bem_tbl}{duckdb tbl object that represent the vri bem}
 }
 \value{
-data.table that contains the frequency of each unique ecosystem
+tbl that contains the frequency of each unique ecosystem
 }
 \description{
 Generates a data of unique BGC label and habitat combinations for the Look up Table starting point

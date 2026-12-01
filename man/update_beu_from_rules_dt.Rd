@@ -4,15 +4,15 @@
 \alias{update_beu_from_rules_dt}
 \title{update beu from rules}
 \usage{
-update_beu_from_rules_dt(vri_bem, rules_dt)
+update_beu_from_rules_dt(vri_bem_tbl, rules_dt)
 }
 \arguments{
-\item{vri_bem}{sf object that represent VRI (vegetation ressource inventory) features}
+\item{vri_bem_tbl}{duckdb tbl that represent VRI}
 
 \item{rules_dt}{data.table object that contains rule to apply to vri_bem to update beumc}
 }
 \value{
-sf object
+duckdb tbl
 }
 \description{
 update beumc values based on rules

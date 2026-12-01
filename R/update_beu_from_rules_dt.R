@@ -2,16 +2,19 @@
 #'
 #' update beumc values based on rules
 #'
-#' @param vri_bem sf object that represent VRI (vegetation ressource inventory) features
+#' @param vri_bem_tbl duckdb tbl that represent VRI
 #' @param rules_dt data.table object that contains rule to apply to vri_bem to update beumc
-#' @return sf object
+#' @return duckdb tbl
 #' @importFrom rlang parse_expr parse_exprs
 #' @importFrom dplyr mutate_at across case_when mutate
 #' @importFrom tidyr replace_na
 #' @import data.table
 #' @import sf
 #' @export
-update_beu_from_rules_dt <- function(vri_bem, rules_dt) {
+update_beu_from_rules_dt <- function(vri_bem_tbl, rules_dt) {
+
+  conn <- vri_bem_tbl$con
+  vri_bem <- sf::st_as_sf(collect(vri_bem_tbl), wkt = "Shape", crs = 3005)
 
   if (FALSE) {
     total_expr<-SDEC_1<-BEUMC_S2<-SDEC_2<-BEUMC_S3<-SDEC_3<-NULL
@@ -145,7 +148,8 @@ update_beu_from_rules_dt <- function(vri_bem, rules_dt) {
           BEUMC_S1 == BEUMC_S3 ~ 0,
           .default = SDEC_3))
 
-  return(sf::st_as_sf(vri_bem))
+  duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem, overwrite = TRUE)
+  return(tbl(conn, "V_VRIBEM"))
 }
 
 #' var_contains

@@ -3,31 +3,32 @@ devtools::load_all()
 aoi_wkt <- "MULTIPOLYGON (((1065018 932215.1, 941827.7 932215.1, 941827.7 1016988, 1065018 1016988, 1065018 932215.1)))"
 terra::vect(aoi_wkt, crs = "EPSG:3005") |> terra::plet()
 
+init_db()
 conn <- init_conn()
 filtered_views(conn, aoi_wkt)
 
 # 1a ----
-vri_bem <- vribem_view(conn, validate_intersect = FALSE)
+vribem_view(conn, validate_intersect = FALSE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 # 1b ----
 beu_bec_csv <- fread(system.file("csv/Allowed_BEC_BEUs_NE_ALL.csv", package = "SSGBM.VRI.BEM")) # fread("inst/csv/Allowed_BEC_BEUs_NE_ALL.csv")
 
-vri_bem <- update_bem_from_vri(vri_bem = vri_bem,
-                               rivers = rivers,
-                               beu_bec = beu_bec_csv,
+vri_bem <- update_bem_from_vri(vri_bem_tbl = vri_bem,
+                               beu_bec_dt = beu_bec_csv,
                                clear_site_ma = TRUE,
                                use_ifelse = TRUE)
 
 #1c ----
 beu_wetland_update_csv <- fread(system.file("csv/beu_wetland_updates.csv", package = "SSGBM.VRI.BEM")) # fread("inst/csv/beu_wetland_updates.csv")
-wetlands <- read_wetlands(wkt_filter = aoi_wkt)
 
-vri_bem <- update_bem_from_wetlands(vri_bem = vri_bem,
-                                    wetlands = wetlands,
-                                    buc = beu_wetland_update_csv)
+vri_bem <- update_bem_from_wetlands(vri_bem_tbl = vri_bem,
+                                    buc_dt = beu_wetland_update_csv)
 #1d ----
-vri_bem <- update_beu_from_rules_dt(vri_bem = vri_bem,
-                                    rules_dt = "../SSGBM-VRI-BEM-data/Rules_for_scripting_improved_forested_BEUs_Skeena_07Mar2022.xlsx")
+rules_dt <- readxl::read_xlsx("../SSGBM-VRI-BEM-data/Rules_for_scripting_improved_forested_BEUs_Skeena_07Mar2022.xlsx")
+
+vri_bem <- update_beu_from_rules_dt(vri_bem_tbl = vri_bem,
+                                    rules_dt = rules_dt)
 
 #2 ----
 unique_eco <- create_unique_ecosystem_dt(vri_bem = vri_bem)
@@ -38,38 +39,53 @@ fwrite(unique_eco, file = "../unique_ecosystem.csv")
 #3abc ----
 elev_rast <- terra::rast("../SSGBM-VRI-BEM-data/DEM_tif/dem.tif")
 
-vri_bem <- merge_elevation_raster_on_sf(elev_raster = elev_rast,
-                                        vri_bem = vri_bem,
+vri_bem_sf <- merge_elevation_raster_on_sf(elev_raster = elev_rast,
+                                        vri_bem = collect(vri_bem),
                                         elevation_threshold = 1400)
 
 # merge cutblock
 ccb <- read_ccb(wkt_filter = aoi_wkt)
 
-vri_bem <- merge_geometry(vri_bem, ccb, tolerance = units::as_units(10, "m2"))
+vri_bem_sf <- merge_geometry(vri_bem_sf, ccb, tolerance = units::as_units(10, "m2"))
 
 #merge burn - What do you want to do with Burn?
 # burn <- read_burn(wkt_filter = aoi_wkt)
-# vri_bem <- merge_geometry(vri_bem, burn, tolerance = units::as_units(10, "m2"))
+# vri_bem_sf <- merge_geometry(vri_bem_sf, burn, tolerance = units::as_units(10, "m2"))
+
+duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem_sf, overwrite = TRUE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 #4 ----
-vri_bem <- calc_forest_age_class(vri_bem = vri_bem,
+vri_bem_sf <- calc_forest_age_class(vri_bem = collect(vri_bem),
                                  most_recent_harvest_year = max(ccb$HARVEST_YEAR))
+
+duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem_sf, overwrite = TRUE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 
 #4b /4d2 ----
-unique_eco_example <- read_unique_ecosystem_dt("inst/csv/Skeena_VRIBEM_LUT.csv")
-  vri_bem <- merge_unique_ecosystem_fields(vri_bem = vri_bem,
-                                         unique_ecosystem_dt = unique_eco_example)
+unique_ecosystem_example <- read_unique_ecosystem_dt("inst/csv/Skeena_VRIBEM_LUT.csv")
+vri_bem_sf <- merge_unique_ecosystem_fields(vri_bem = collect(vri_bem),
+                                         unique_ecosystem_dt = unique_ecosystem_example)
+
+duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem_sf, overwrite = TRUE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 #4d3 ----
-vri_bem <- find_crown_area_dominant_values(vri = vri_bem)
+vri_bem_sf <- find_crown_area_dominant_values(vri = collect(vri_bem))
+
+duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem_sf, overwrite = TRUE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 # calc hem fields
 fire <- read_fire(wkt_filter = aoi_wkt)
-vri_bem <- calc_hem_fields(vri_bem = vri_bem, fire = fire)
+vri_bem_sf <- calc_hem_fields(vri_bem = collect(vri_bem), fire = fire)
+
+duckdb::dbWriteTable(conn, "V_VRIBEM", vri_bem_sf, overwrite = TRUE)
+vri_bem <- tbl(conn, "V_VRIBEM")
 
 #5 ----
-export_dt <- create_RRM_ecosystem(vri_bem = vri_bem)
+export_dt <- create_RRM_ecosystem(vri_bem = collect(vri_bem))
 fwrite(export_dt, file = "../RRM_input_table.csv")
 saveRDS(export_dt, file = "./data-raw/RRM_input_table.rds")
 

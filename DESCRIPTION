@@ -16,6 +16,8 @@ Description: This package is for the VRI-BEM
 Imports: 
   data.table,
   dplyr,
+  duckdb,
+  duckplyr,
   sf,
   terra, 
   units,

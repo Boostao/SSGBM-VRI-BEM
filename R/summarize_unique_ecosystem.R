@@ -2,18 +2,17 @@
 #'
 #' Generates a data of unique BGC label and habitat combinations for the Look up Table starting point
 #'
-#' @param vri_bem_dt data.table object that represent the vri bem
-#' @return data.table that contains the frequency of each unique ecosystem
-#' @import data.table
+#' @param vri_bem_tbl duckdb tbl object that represent the vri bem
+#' @return tbl that contains the frequency of each unique ecosystem
+#' @import dplyr
 #' @export
-summarize_unique_ecosystem <- function(vri_bem_dt) {
+summarize_unique_ecosystem <- function(vri_bem_tbl) {
 
-  if (FALSE) {
-    .<-BEU_MC<-BEUMC_S1<-BEUMC_S2<-BEUMC_S3<-BGC_PHASE<-BGC_SUBZON<-BGC_VRT<-BGC_ZONE<-N<-SDEC_1<-
-      SDEC_2<-SDEC_3<-NULL
-  }
-
-  rbind(vri_bem_dt[SDEC_1 > 0, .N , by = .(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S1)],
-        vri_bem_dt[SDEC_2 > 0, .N , by = .(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S2)],
-        vri_bem_dt[SDEC_3 > 0, .N , by = .(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S3)])[ , .(FREQ = sum(N)) , by = .(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC)]
+  bind_rows(
+    vri_bem_tbl |> filter(SDEC_1 > 0) |> group_by(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S1) |> summarise(N = n()),
+    vri_bem_tbl |> filter(SDEC_2 > 0) |> group_by(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S2) |> summarise(N = n()),
+    vri_bem_tbl |> filter(SDEC_3 > 0) |> group_by(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC = BEUMC_S3) |> summarise(N = n())
+  ) |> 
+    group_by(BGC_ZONE, BGC_SUBZON, BGC_VRT, BGC_PHASE, BEU_MC) |> 
+    summarise(FREQ = sum(N))
 }

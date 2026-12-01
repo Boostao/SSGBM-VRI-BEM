@@ -4,12 +4,12 @@
 \alias{validate_required_attributes}
 \title{Validate that required attributes are in the object}
 \usage{
-validate_required_attributes(ifc, required_attributes)
+validate_required_attributes(conn, tbl, required_attributes)
 }
 \arguments{
-\item{ifc}{input feature class}
-
 \item{required_attributes}{names of required attributes}
+
+\item{ifc}{input feature class}
 }
 \value{
 error if attribute is missing

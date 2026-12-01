@@ -4,17 +4,15 @@
 \alias{update_bem_from_wetlands}
 \title{Update BEM  attributes based on Wetland polygons}
 \usage{
-update_bem_from_wetlands(vri_bem, wetlands, buc)
+update_bem_from_wetlands(vri_bem_tbl, buc_dt)
 }
 \arguments{
-\item{vri_bem}{sf object that represents the VRI-BEM feature class}
+\item{vri_bem_tbl}{duckdb tbl that represents the VRI-BEM}
 
-\item{wetlands}{sf object that represents Wetlands polygon feature class}
-
-\item{buc}{data.table object that represents BEU wetland update table}
+\item{buc_dt}{data.table object that represents BEU wetland update table}
 }
 \value{
-sf object with corrections from wetlands
+duckdb tbl with corrections from wetlands
 }
 \description{
 Updates BEM (broad ecosystem mapping) attributes based on intersections with wetland polygons
